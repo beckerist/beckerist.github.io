@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+	<head>
+		<meta charset="UTF-8">
+		<meta name="viewport" content="width=device-width, initial-scale=1.0">
+		<title>Suburban Trivia</title>
+		<style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1000px;
+        }
+
+        .title {
+            text-align: center;
+            color: white;
+            font-size: 3em;
+            font-weight: bold;
+            margin-bottom: 40px;
+            text-shadow: 3px 3px 6px rgba(0, 0, 0, 0.5);
+            letter-spacing: 2px;
+        }
+
+        .board {
+	
+    display: grid;
+	
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+	    gap: 8px;
+	
+    width: 100%;
+	}
+
+	
+
+.category {
+	    grid-row: 1;
+	
+    text-align: center;
+	
+    font-weight: bold;
+	
+    padding: 15px 5px;
+	
+    overflow-wrap: break-word;
+            text-shadow: 3px 3px 6px rgba(0, 0, 0, 0.5);
+	    color: white;
+	}
+
+	
+
+.clue-square {
+	
+    text-align: center;
+	
+    padding: 25px 5px;
+	
+    cursor: pointer;
+	    color: white;
+	    border: 2px solid white
+	}
+	
+	
+
+/* Place each clue under its matching category */
+
+	
+.clue-square {
+	
+    grid-column: calc(var(--category-index) + 1);
+	}
+
+        .clue-square:hover:not(.answered) {
+            background-color: #0052a3;
+            transform: scale(1.05);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+        }
+
+        .clue-square.answered {
+            background-color: #003d7a;
+            color: #003d7a;
+            cursor: not-allowed;
+            opacity: 0.6;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.8);
+            animation: fadeIn 0.3s ease;
+        }
+
+        .modal.show {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .modal-content {
+            background-color: #0066cc;
+            padding: 40px;
+            border: 5px solid white;
+            border-radius: 10px;
+            text-align: center;
+            color: white;
+            max-width: 600px;
+            animation: slideIn 0.3s ease;
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.5);
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateY(-50px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .modal-question {
+            font-size: 1.8em;
+            margin-bottom: 30px;
+            font-weight: bold;
+            line-height: 1.4;
+        }
+
+        .modal-value {
+            font-size: 1.2em;
+            margin-bottom: 30px;
+            color: #ffff00;
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+        }
+
+        .modal-button {
+            padding: 12px 30px;
+            font-size: 1.1em;
+            font-weight: bold;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            min-width: 120px;
+        }
+
+        .btn-answer {
+            background-color: #ffff00;
+            color: #0066cc;
+        }
+
+        .btn-answer:hover {
+            background-color: #ffffcc;
+            transform: scale(1.05);
+        }
+
+        .btn-close {
+            background-color: #666;
+            color: white;
+        }
+
+        .btn-close:hover {
+            background-color: #888;
+            transform: scale(1.05);
+        }
+
+        .answer-section {
+            display: none;
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 2px solid white;
+        }
+
+        .answer-section.show {
+            display: block;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .modal-answer {
+            font-size: 1.5em;
+            font-style: italic;
+            color: #ffff00;
+            margin-bottom: 15px;
+        }
+
+        @media (max-width: 768px) {
+            .title {
+                font-size: 2em;
+                margin-bottom: 20px;
+            }
+
+            .clue-square {
+                font-size: 1.3em;
+                min-height: 80px;
+                padding: 10px;
+            }
+
+            .category {
+                font-size: 0.9em;
+                min-height: 60px;
+                padding: 10px;
+            }
+
+            .modal-content {
+                padding: 20px;
+                max-width: 90%;
+            }
+
+            .modal-question {
+                font-size: 1.2em;
+            }
+        }
+    
+		</style>
+	</head>
+	<body>
+		<div class="container">
+			<h1 class="title">SUBURBAN TRIVIA!</h1>
+			<div class="board" id="board"></div>
+		</div>
+		<div class="modal" id="modal">
+			<div class="modal-content">
+				<div class="modal-value" id="modalValue"></div>
+				<div class="modal-question" id="modalQuestion"></div>
+				<div class="answer-section" id="answerSection">
+					<div class="modal-answer" id="modalAnswer"></div>
+					<div class="modal-buttons">
+						<button class="modal-button btn-close" onclick="closeModal()">Close</button>
+					</div>
+				</div>
+				<div class="modal-buttons" id="questionButtons">
+					<button class="modal-button btn-answer" onclick="revealAnswer()">Reveal Answer</button>
+					<button class="modal-button btn-close" onclick="closeModal()">Close</button>
+				</div>
+			</div>
+		</div>
+		<script>
+        const categories = [
+            "Contact Center Culture",
+            "Expectations and Success",
+            "Resources",
+            "Professional Development",
+            "Feedback"
+        ];
+
+        const values = [100, 200, 300, 400, 500];
+
+        const clues = {
+            "Contact Center Culture": {
+                100: { question: "What should you do if you are unsure whether an item of clothing meets the dress code?", answer: "Check the dress code policy or ask your supervisor before wearing it." },
+                200: { question: "If you know you are going to be late or absent, what should you do?", answer: "Follow the established call-off/notification procedure and notify the appropriate person ASAP." },
+                300: { question: "Why is attendance especially important in a contact center?", answer: "Staffing levels directly affect our ability to support our customers and our team." },
+                400: { question: "Where should your personal cell phone be while you are working?", answer: "Follow the location and storage requirements outlined in the cell phone policy." },
+                500: { question: "True or false, you should only talk to a Welcome Committee member during your first week.", answer: "False!" }
+                },
+            "Expectations and Success": {
+                100: { question: "What is the purpose of using Personal AUX appropriately?", answer: "To manage your work time appropriately, remain available when expected, and support the needs of the contact center." },
+                200: { question: "What are three things you can do every day to set yourself up for success?", answer: "Be prepared and on time • Use your available tools and resources • Ask questions when needed • Follow established processes • Take ownership of your development • Stay engaged and open to feedback • Be willing to learn and apply coaching" },
+                300: { question: "What is one thing you can do today to prepare yourself for future career opportunities?", answer: "Build your skills • Meet performance expectations • Seek feedback • Take advantage of development opportunities • Set meaningful SMART goals • Take ownership of your professional development" },
+                400: { question: "You would like to pick up an additional shift. What should you do?", answer: "Follow the established process for submitting additional shift requests." },
+                500: { question: "What are some things you can provide feedback about as you move through your onboarding experience?", answer: "Topics that need additional clarification • Questions you still have • Resources that were helpful • Suggestions for improving future onboarding classes • What worked well • Information you would like to see presented differently • Additional resources or support that would be helpful" }
+            },    
+            "Resources": {
+                100: { question: "What is a QRG?", answer: "A Quick Reference Guide that provides information and direction to help you complete your work." },
+                200: { question: "When you aren't sure what step to take during a customer interaction, what resource can help guide you?", answer: "The decision tree" },
+                300: { question: "What is the purpose of Passport?", answer: "Passport is a resource and tool that helps employees access information and resources needed to perform their role." },
+                400: { question: "You see a position posted that interests you, but you don't feel completely qualified yet. What should you do?", answer: "Review the position requirements, identify any skill gaps, seek feedback or guidance from leadership, and create a development plan to prepare yourself for future opportunities." },
+                500: { question: "A coworker is struggling with a process. What is a resource you could suggest to assist them?", answer: "QRG, Decision Tree, Passport, Agent Assist or Help Chat" }
+		
+            },
+            "Professional Development": {
+                100: { question: "What is the purpose of Development Time?", answer: "To provide dedicated time for learning, skill development and professional growth." },
+                200: { question: "When do you complete a learning journal? What is one benefit of keeping a learning journal?", answer: "Any time you complete development time. It allows you to document what you are learning, reflect on your progress, and identify questions or areas where you need additional support." },
+                300: { question: "What does the S in SMART Goals stand for?", answer: "Specific. (SMART:  Specific, Measurable, Achievable, Relevant, and Time-bound)" },
+                400: { question: "You remember learning how to complete a process during training, but you don't remember all of the steps. What resource should you use to verify the correct procedure?", answer: "Use the QRG" },
+                500: { question: "You are assisting a customer and come across a situation you have not handled before. What should you do?", answer: "Use the available resources such as the QRG, Decision Tree, Passport, Agent Assist, or Help Chat" } 
+            },
+            "Feedback": {
+                100: { question: "What is one important thing to remember when giving feedback to someone?", answer: "Be respectful, be specific, and focused on the behavior or situation rather than the person." },
+		200: { question: "Someone gives you feedback about an area where you could improve. What is the best first step?", answer: "Listen to the feedback, be open minded, and make sure you understand what is being shared before responding" },
+		300: { question: "Your coach gives you feedback that you don't completely understand or agree with. What should you do?", answer: "Listen respectfully, ask questions to better understand the feedback, discuss specific examples, and work with your coach to identify next steps" },
+		400: { question: "You receive feedback that you need to improve your customer interactions. Your coach recommends that you slow down, use your available resources, and ask clarifying questions. What are three things you could do to apply that feedback?", answer: "Slow down during customer interactions • Use the QRG, Decision tree, agent assist or other approved resources • Practice asking effective clarifying questions • Review calls with your coach • Document what you are learning in your Learning Journal • Create a SMART goal around the area of improvement • Ask for follow up feedback to determine whether you are improving" },
+                500: { question: "You receive feedback from your coach that you have an opportunity to improve in one area of your performance. What should you do with that feedback?", answer: "Take ownership of the feedback, identify a specific area for improvement, use available resources and development time, create a SMART goal when appropriate and follow up with your coach to measure progress." }
+            }
+        };
+
+        let answeredSquares = new Set();
+        let currentClue = null;
+
+
+	function initializeBoard() {
+	    const board = document.getElementById('board');
+	
+
+    categories.forEach((category, catIndex) => {
+	        // Create category header
+	        const categoryDiv = document.createElement('div');
+	        categoryDiv.className = 'category';
+	        categoryDiv.textContent = category;
+	        categoryDiv.style.gridColumn = catIndex + 1;
+	        categoryDiv.style.gridRow = 1;
+	        board.appendChild(categoryDiv);
+	
+        // Create clue squares vertically below the header
+	        values.forEach((value, valIndex) => {
+	            const square = document.createElement('div');
+	            square.className = 'clue-square';
+	            square.textContent = `$${value}`;
+	            square.dataset.category = category;
+	            square.dataset.value = value;
+	            square.dataset.id = `${catIndex}-${valIndex}`;
+	            square.style.gridColumn = catIndex + 1;
+	            square.style.gridRow = valIndex + 2;
+	            square.onclick = () => openClue(category, value, square);
+	            board.appendChild(square);
+	        });
+	    });
+	}
+
+        function openClue(category, value, element) {
+            const squareId = element.dataset.id;
+            
+            if (answeredSquares.has(squareId)) {
+                return;
+            }
+
+            currentClue = { category, value, element, squareId };
+            const clueData = clues[category][value];
+
+            document.getElementById('modalValue').textContent = `$${value}`;
+            document.getElementById('modalQuestion').textContent = clueData.question;
+            document.getElementById('modalAnswer').textContent = clueData.answer;
+            document.getElementById('answerSection').classList.remove('show');
+            document.getElementById('questionButtons').style.display = 'flex';
+            document.getElementById('modal').classList.add('show');
+        }
+
+        function revealAnswer() {
+            document.getElementById('questionButtons').style.display = 'none';
+            document.getElementById('answerSection').classList.add('show');
+        }
+
+        function closeModal() {
+            document.getElementById('modal').classList.remove('show');
+            
+            if (currentClue) {
+                answeredSquares.add(currentClue.squareId);
+                currentClue.element.classList.add('answered');
+                currentClue = null;
+            }
+        }
+
+        // Close modal when clicking outside of it
+        window.onclick = function(event) {
+            const modal = document.getElementById('modal');
+            if (event.target === modal) {
+                closeModal();
+            }
+        };
+
+        // Initialize the board when page loads
+        window.onload = initializeBoard;
+    
+		</script>
+	</body>
+</html>
